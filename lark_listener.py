@@ -53,6 +53,10 @@ DOMAIN = os.environ.get("LARK_DOMAIN", "https://open.larksuite.com")
 OWNER_OPEN_IDS = set(
     x.strip() for x in os.environ.get("LARK_OWNER_OPEN_IDS", "").split(",") if x.strip()
 )
+# 信任群組：群內任何成員都視同 owner（例：代理人戰爭群）
+TRUSTED_CHATS = set(
+    x.strip() for x in os.environ.get("LARK_TRUSTED_CHATS", "").split(",") if x.strip()
+)
 # MVP：只回應白名單 chat（test 群）。空 = 不限制。
 CHAT_WHITELIST = set(
     x.strip() for x in os.environ.get("LARK_CHAT_WHITELIST", "").split(",") if x.strip()
@@ -479,7 +483,7 @@ def _on_message(event: P2ImMessageReceiveV1) -> None:
             return
         if CHAT_WHITELIST and chat_id not in CHAT_WHITELIST:
             return
-        if sender_id not in OWNER_OPEN_IDS:
+        if sender_id not in OWNER_OPEN_IDS and chat_id not in TRUSTED_CHATS:
             return  # owner only — Lark 側訪客模式待收斂進 core 後實作
 
         text = _extract_text(msg)
@@ -561,6 +565,7 @@ def main() -> None:
     log.info("bot open_id: %s", BOT_OPEN_ID)
     log.info("chat whitelist: %s", sorted(CHAT_WHITELIST) or "(none — all chats)")
     log.info("owner allowlist: %s", sorted(OWNER_OPEN_IDS))
+    log.info("trusted chats: %s", sorted(TRUSTED_CHATS))
 
     handler = (
         lark.EventDispatcherHandler.builder("", "")
