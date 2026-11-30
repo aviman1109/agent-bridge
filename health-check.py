@@ -13,7 +13,7 @@
   8. 開放的訪客群清單
 
 執行方式：
-  ./health-check.py                      # 24h 窗、Lark DM Casper（預設）
+  ./health-check.py                      # 24h 窗；有警訊才 Lark DM Casper（全綠只印 stdout）
   ./health-check.py --hours 6            # 自訂窗
   ./health-check.py --no-send            # 只印到 stdout
   ./health-check.py --format text        # 純文字（省 markdown）
@@ -241,7 +241,8 @@ def verdict(tg: dict, lark: dict) -> tuple[str, list[str]]:
 
 # ── report ─────────────────────────────────────────────────────────────
 
-def report(hours: int) -> str:
+def report(hours: int) -> tuple[str, bool]:
+    """回傳 (Markdown 報告, 是否全綠)。"""
     since = datetime.now() - timedelta(hours=hours)
     tg = check_tg(since)
     lark = check_lark(since)
@@ -320,7 +321,7 @@ def report(hours: int) -> str:
         if len(tg["errors"]) + len(lark["errors"]) > 6:
             lines.append(f"- …另 {len(tg['errors']) + len(lark['errors']) - 6} 則略")
 
-    return "\n".join(lines)
+    return "\n".join(lines), not warns
 
 
 # ── 發送 ────────────────────────────────────────────────────────────
@@ -356,9 +357,9 @@ def main() -> int:
     p.add_argument("--format", choices=["md", "text"], default="md")
     args = p.parse_args()
 
-    md = report(args.hours)
+    md, all_green = report(args.hours)
     print(md)
-    if args.no_send:
+    if args.no_send or all_green:
         return 0
     ok = send_lark_dm(md)
     return 0 if ok else 1
